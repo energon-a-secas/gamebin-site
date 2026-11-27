@@ -1,3 +1,4 @@
+import { checkList } from "./listAccess";
 import { actor } from "./session";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
@@ -32,8 +33,7 @@ export const updateList = mutation({
     isPublic: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const ownerList = await ctx.db.get(args.listId);
-    if (!ownerList || ownerList.userId !== (await actor(ctx, args.token)).username) throw new Error("List unavailable");
+    await checkList(ctx, args.listId, args.token, "write");
     const patch: Record<string, unknown> = { updatedAt: Date.now() };
     if (args.name !== undefined) patch.name = args.name;
     if (args.coverColor !== undefined) patch.coverColor = args.coverColor;
@@ -45,8 +45,7 @@ export const updateList = mutation({
 export const deleteList = mutation({
   args: { token: v.optional(v.string()), listId: v.id("lists") },
   handler: async (ctx, args) => {
-    const ownerList = await ctx.db.get(args.listId);
-    if (!ownerList || ownerList.userId !== (await actor(ctx, args.token)).username) throw new Error("List unavailable");
+    await checkList(ctx, args.listId, args.token, "write");
     const games = await ctx.db
       .query("games")
       .filter(q => q.eq(q.field("listId"), args.listId))
@@ -111,8 +110,7 @@ export const getPublicLists = query({
 export const getSharedList = query({
   args: { token: v.optional(v.string()), listId: v.id("lists") },
   handler: async (ctx, args) => {
-    const ownerList = await ctx.db.get(args.listId);
-    if (!ownerList || (!ownerList.isPublic && ownerList.userId !== (await actor(ctx, args.token)).username)) throw new Error("List unavailable");
+    await checkList(ctx, args.listId, args.token, "read");
     const list = await ctx.db.get(args.listId);
     if (!list) return null;
 
@@ -142,8 +140,7 @@ export const addGame = mutation({
     steamTags: v.optional(v.array(v.string())),
   },
   handler: async (ctx, args) => {
-    const ownerList = await ctx.db.get(args.listId);
-    if (!ownerList || ownerList.userId !== (await actor(ctx, args.token)).username) throw new Error("List unavailable");
+    await checkList(ctx, args.listId, args.token, "write");
     const id = await ctx.db.insert("games", {
       listId: args.listId,
       name: args.name,
@@ -199,8 +196,7 @@ export const deleteGame = mutation({
 export const getGamesByList = query({
   args: { token: v.optional(v.string()), listId: v.id("lists") },
   handler: async (ctx, args) => {
-    const ownerList = await ctx.db.get(args.listId);
-    if (!ownerList || (!ownerList.isPublic && ownerList.userId !== (await actor(ctx, args.token)).username)) throw new Error("List unavailable");
+    await checkList(ctx, args.listId, args.token, "read");
     return await ctx.db
       .query("games")
       .filter(q => q.eq(q.field("listId"), args.listId))
@@ -257,6 +253,7 @@ export const toggleLike = mutation({
   },
   handler: async (ctx, args) => {
     if ((await actor(ctx, args.token)).username !== args.userId) throw new Error("Forbidden");
+    await checkList(ctx, args.listId, args.token, "read");
     const existing = await ctx.db
       .query("likes")
       .filter(q => q.eq(q.field("listId"), args.listId))
@@ -278,12 +275,13 @@ export const toggleLike = mutation({
 });
 
 export const hasLiked = query({
-  args: {
+  args: { token: v.optional(v.string()),
     listId: v.id("lists"),
     userId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     if (!args.userId) return false;
+    await checkList(ctx, args.listId, args.token, "read");
     const like = await ctx.db
       .query("likes")
       .filter(q => q.eq(q.field("listId"), args.listId))

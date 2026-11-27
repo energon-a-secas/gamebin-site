@@ -1,9 +1,11 @@
+import { checkList } from "./listAccess";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 
 export const getAllowedVoters = query({
-  args: { listId: v.id("lists") },
+  args: { token: v.optional(v.string()), listId: v.id("lists") },
   handler: async (ctx, args) => {
+    await checkList(ctx, args.listId, args.token, "read");
     const record = await ctx.db
       .query("allowedVoters")
       .filter(q => q.eq(q.field("listId"), args.listId))
@@ -13,11 +15,12 @@ export const getAllowedVoters = query({
 });
 
 export const setAllowedVoters = mutation({
-  args: {
+  args: { token: v.optional(v.string()),
     listId: v.id("lists"),
     voters: v.array(v.string()),
   },
   handler: async (ctx, args) => {
+    await checkList(ctx, args.listId, args.token, "write");
     const existing = await ctx.db
       .query("allowedVoters")
       .filter(q => q.eq(q.field("listId"), args.listId))

@@ -4,7 +4,7 @@ const CONVEX_URL = 'https://amicable-chickadee-800.convex.cloud';
 
 function authorize(path, args) {
   const token = sessionStorage.getItem('gamebin-token');
-  const guarded = (path.startsWith('lists:') && !['lists:getPublicLists', 'lists:hasLiked'].includes(path)) || path === 'profiles:saveProfile';
+  const guarded = (path.startsWith('lists:') && path !== 'lists:getPublicLists') || path.startsWith('votes:') || ['voters:setAllowedVoters', 'voters:getAllowedVoters', 'profiles:saveProfile'].includes(path);
   return guarded && token ? { ...args, token } : args;
 }
 

@@ -82,5 +82,5 @@ export default defineSchema({
   allowedVoters: defineTable({
     listId: v.id("lists"),
     voters: v.array(v.string()),
-  }),
+  }).index("by_list", ["listId"]),
 });
