@@ -1,3 +1,4 @@
+import { actor } from "./session";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 
@@ -12,7 +13,7 @@ export const getProfile = query({
 });
 
 export const saveProfile = mutation({
-  args: {
+  args: { token: v.string(),
     username: v.string(),
     avatar: v.string(),
     bio: v.string(),
@@ -21,6 +22,7 @@ export const saveProfile = mutation({
     joinedAt: v.number(),
   },
   handler: async (ctx, args) => {
+    if ((await actor(ctx, args.token)).username !== args.username) throw new Error("Forbidden");
     const existing = await ctx.db
       .query("profiles")
       .filter(q => q.eq(q.field("username"), args.username))

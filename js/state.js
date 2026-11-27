@@ -40,7 +40,7 @@ export function loadSaved(s) {
     const session = localStorage.getItem('gamebin_session');
     if (session) {
       const data = JSON.parse(session);
-      if (data.username) {
+      if (data.username && sessionStorage.getItem('gamebin-token')) {
         s.user = { username: data.username, id: 'local_' + data.username };
         document.getElementById('authUsername').textContent = data.username;
         document.getElementById('authUser').hidden = false;

@@ -3,10 +3,12 @@ import { v } from "convex/values";
 
 export default defineSchema({
   users: defineTable({
+    sessionDigest: v.optional(v.string()),
+    sessionExpires: v.optional(v.number()),
     username: v.string(),
     passwordHash: v.string(),
     createdAt: v.number(),
-  }).index("by_username", ["username"]),
+  }).index("by_username", ["username"]).index("by_session", ["sessionDigest"]),
 
   clerkAccountLinks: defineTable({
     clerkSubject: v.string(),

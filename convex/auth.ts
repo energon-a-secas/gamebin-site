@@ -1,8 +1,9 @@
+import { actor, startSession } from "./session";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 
 export const register = mutation({
-  args: {
+  args: { token: v.string(),
     username: v.string(),
     passwordHash: v.string(),
   },
@@ -21,12 +22,13 @@ export const register = mutation({
       passwordHash: args.passwordHash,
       createdAt: Date.now(),
     });
+    await startSession(ctx, id, args.token);
     return id;
   },
 });
 
-export const login = query({
-  args: {
+export const login = mutation({
+  args: { token: v.string(),
     username: v.string(),
     passwordHash: v.string(),
   },
@@ -40,6 +42,7 @@ export const login = query({
       return null;
     }
 
+    await startSession(ctx, user._id, args.token);
     return { _id: user._id, username: user.username };
   },
 });
@@ -50,5 +53,13 @@ export const getUser = query({
     const user = await ctx.db.get(args.userId);
     if (!user) return null;
     return { _id: user._id, username: user.username };
+  },
+});
+
+export const logout = mutation({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    const user = await actor(ctx, token);
+    await ctx.db.patch(user._id, { sessionDigest: undefined, sessionExpires: undefined });
   },
 });

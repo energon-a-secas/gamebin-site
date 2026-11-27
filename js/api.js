@@ -2,11 +2,17 @@
 
 const CONVEX_URL = 'https://amicable-chickadee-800.convex.cloud';
 
+function authorize(path, args) {
+  const token = sessionStorage.getItem('gamebin-token');
+  const guarded = (path.startsWith('lists:') && !['lists:getPublicLists', 'lists:hasLiked'].includes(path)) || path === 'profiles:saveProfile';
+  return guarded && token ? { ...args, token } : args;
+}
+
 async function query(path, args = {}) {
   const res = await fetch(`${CONVEX_URL}/api/query`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path, args, format: 'json' }),
+    body: JSON.stringify({ path, args: authorize(path, args), format: 'json' }),
   });
   if (!res.ok) {
     const text = await res.text();
@@ -21,7 +27,7 @@ async function mutate(path, args = {}) {
   const res = await fetch(`${CONVEX_URL}/api/mutation`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path, args, format: 'json' }),
+    body: JSON.stringify({ path, args: authorize(path, args), format: 'json' }),
   });
   if (!res.ok) {
     const text = await res.text();
@@ -34,11 +40,22 @@ async function mutate(path, args = {}) {
 
 // ── Auth ─────────────────────────────────────────────────────────
 export async function login(username, passwordHash) {
-  return query('auth:login', { username, passwordHash });
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
+  const result = await mutate('auth:login', { username, passwordHash, token });
+  if (result) sessionStorage.setItem('gamebin-token', token);
+  return result;
 }
 
 export async function register(username, passwordHash) {
-  return mutate('auth:register', { username, passwordHash });
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
+  const result = await mutate('auth:register', { username, passwordHash, token });
+  if (result) sessionStorage.setItem('gamebin-token', token);
+  return result;
+}
+
+export async function logout() {
+  const token = sessionStorage.getItem('gamebin-token');
+  if (token) await mutate('auth:logout', { token });
 }
 
 export async function userExists(username) {

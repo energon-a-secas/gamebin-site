@@ -13,6 +13,7 @@ import type * as http from "../http.js";
 import type * as lists from "../lists.js";
 import type * as migration from "../migration.js";
 import type * as profiles from "../profiles.js";
+import type * as session from "../session.js";
 import type * as steam from "../steam.js";
 import type * as voters from "../voters.js";
 import type * as votes from "../votes.js";
@@ -29,6 +30,7 @@ declare const fullApi: ApiFromModules<{
   lists: typeof lists;
   migration: typeof migration;
   profiles: typeof profiles;
+  session: typeof session;
   steam: typeof steam;
   voters: typeof voters;
   votes: typeof votes;

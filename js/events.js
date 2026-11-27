@@ -105,6 +105,8 @@ function bindEvents(s) {
     state.user = null;
     state.profile = null;
     localStorage.removeItem('gamebin_session');
+    api.logout().catch(() => {});
+    sessionStorage.removeItem('gamebin-token');
     document.getElementById('authUser').hidden = true;
     document.getElementById('authGate').hidden = false;
     document.body.classList.remove('logged-in');
